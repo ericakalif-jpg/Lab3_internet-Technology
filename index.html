@@ -1,0 +1,799 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Облака и виртуальная земля</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Layout: sticky contents rail beside a 65ch reading column; land-parcel grid motif in the hero.
+   Palette: chalk-blue paper, ink navy, cobalt (cloud), amber (land). Type: Unbounded display, Golos Text body, JetBrains Mono for data. */
+:root{
+  --bg:#F2F5F8; --surface:#FFFFFF; --ink:#13202B; --muted:#53626F; --line:#D5DDE5;
+  --cloud:#1D4ED8; --cloud-soft:#E3EBFD; --cloud-ink:#FFFFFF;
+  --land:#B96A00; --land-soft:#FBEBD2;
+  --focus:#1D4ED8;
+  --f-display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D151C; --surface:#15202A; --ink:#E7EEF4; --muted:#9FB0BE; --line:#27384A;
+  --cloud:#7AA2FF; --cloud-soft:#1B2B4D; --cloud-ink:#0D151C;
+  --land:#EBA84A; --land-soft:#3A2A10; --focus:#7AA2FF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D151C; --surface:#15202A; --ink:#E7EEF4; --muted:#9FB0BE; --line:#27384A;
+  --cloud:#7AA2FF; --cloud-soft:#1B2B4D; --cloud-ink:#0D151C;
+  --land:#EBA84A; --land-soft:#3A2A10; --focus:#7AA2FF; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.65;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+a{color:var(--cloud)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+h1,h2,h3{text-wrap:balance}
+button{font:inherit;color:inherit}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);border-bottom:1px solid var(--line);
+  margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.top-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:12px;height:54px}
+.brand{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.01em;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.btn{white-space:nowrap;line-height:1.2;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{border-color:var(--cloud)}
+#progress{position:absolute;left:0;bottom:-1px;height:3px;width:100%;background:var(--land);transform-origin:left;transform:scaleX(0)}
+
+/* hero */
+.hero{max-width:1120px;margin:0 auto;padding-block:56px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.hero h1{font-family:var(--f-display);font-weight:600;font-size:clamp(34px,6vw,60px);line-height:1.04;margin:0 0 20px;letter-spacing:-.01em}
+.hero h1 span{color:var(--land)}
+.lede{font-size:19px;color:var(--muted);max-width:52ch;margin:0 0 20px}
+.meta{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
+#parcels{width:100%;height:auto;display:block;max-width:420px;justify-self:end}
+.stats{max-width:1120px;margin:0 auto 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{border-top:2px solid var(--ink);padding-top:10px}
+.stat b{display:block;font-family:var(--f-display);font-weight:500;font-size:clamp(20px,3vw,28px);line-height:1.15}
+.stat span{font-size:13.5px;color:var(--muted);display:block;margin-top:4px;line-height:1.4}
+.stat.land{border-color:var(--land)}
+
+/* layout */
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px;padding-block:32px 72px}
+#toc{position:sticky;top:calc(70px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:14.5px}
+#toc h2{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:500}
+#toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+#toc a{display:block;padding:5px 0 5px 14px;margin-left:-1px;border-left:2px solid transparent;color:var(--muted);text-decoration:none;line-height:1.35}
+#toc a:hover{color:var(--ink)}
+#toc a.on{color:var(--ink);border-left-color:var(--land);font-weight:500}
+#toc .grp{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 0 2px 14px}
+.menu-btn{display:none}
+
+article{max-width:720px;min-width:0}
+section{padding-top:8px;margin-bottom:56px;scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
+section>h2{font-family:var(--f-display);font-weight:600;font-size:clamp(24px,3.6vw,34px);line-height:1.15;margin:0 0 18px;letter-spacing:-.005em}
+h3{font-size:19px;margin:30px 0 8px;line-height:1.3}
+p{margin:0 0 16px}
+.sec-tag{font-family:var(--f-mono);font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--cloud);margin:0 0 8px}
+.sec-tag.land{color:var(--land)}
+.anchor{opacity:0;margin-left:8px;text-decoration:none;font-size:.7em;color:var(--muted)}
+h2:hover .anchor,.anchor:focus-visible{opacity:1}
+ul.plain{padding-left:20px;margin:0 0 16px}
+ul.plain li{margin-bottom:8px}
+
+.cite{font-family:var(--f-mono);font-size:.74em;vertical-align:super;line-height:0;text-decoration:none;padding:0 1px;white-space:nowrap}
+.cite:hover{text-decoration:underline}
+abbr[data-tip]{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help;position:relative}
+abbr[data-tip]::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(260px,70vw);background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.4;font-family:var(--f-body);font-style:normal;display:none;pointer-events:none;z-index:20}
+abbr[data-tip]:hover::after,abbr[data-tip]:focus::after{display:block}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin:24px 0}
+.card h3{margin-top:0}
+.fig-title{font-weight:600;font-size:15px;margin:0 0 4px}
+.fig-note{font-size:13.5px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+
+/* tabs / segmented */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel[hidden]{display:none}
+
+/* stack */
+.stack{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:4px;margin:8px 0 12px;font-size:14px}
+.layer{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;border-radius:6px;transition:background .25s,color .25s}
+.layer small{font-family:var(--f-mono);font-size:11.5px;opacity:.9}
+.layer.you{background:var(--land);color:#fff}
+.layer.prov{background:var(--cloud);color:var(--cloud-ink)}
+:root[data-theme="dark"] .layer.you{color:#1b1204}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .layer.you{color:#1b1204}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* chips grid */
+.six{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:18px 0}
+.six details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0}
+.six summary{padding:12px 14px;cursor:pointer;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.six summary::-webkit-details-marker{display:none}
+.six summary::after{content:"+";font-family:var(--f-mono);color:var(--cloud)}
+.six details[open] summary::after{content:"–"}
+.six details p{padding:0 14px 12px;margin:0;font-size:15px;color:var(--muted)}
+
+/* charts */
+.chart svg{width:100%;height:auto;display:block}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .base{stroke:var(--muted);stroke-width:1}
+.chart text{fill:var(--ink);font-family:var(--f-body)}
+.chart .tick{fill:var(--muted);font-family:var(--f-mono);font-size:13px}
+.chart .val{font-family:var(--f-mono);font-size:15px;font-weight:500}
+.chart .cat{font-size:16px}
+.chart rect.b{transform-box:fill-box;transform-origin:bottom;animation:grow .6s ease-out both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.c1{fill:var(--cloud)}.c2{fill:var(--land)}
+.big{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}
+.big b{white-space:nowrap;font-family:var(--f-display);font-weight:600;font-size:40px;line-height:1;color:var(--land)}
+.big span{color:var(--muted);font-size:14px}
+
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.node{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center;font-size:13.5px;line-height:1.3;min-height:64px;display:flex;align-items:center;justify-content:center}
+.node[aria-pressed="true"]{background:var(--cloud);border-color:var(--cloud);color:var(--cloud-ink)}
+.node.l[aria-pressed="true"]{background:var(--land);border-color:var(--land);color:#fff}
+#flowtxt{background:var(--bg);border-radius:10px;padding:14px;font-size:15px;min-height:96px;margin:0}
+
+/* timeline */
+.tl{list-style:none;margin:20px 0;padding:0 0 0 22px;border-left:2px solid var(--line)}
+.tl li{position:relative;margin:0 0 20px;padding-left:6px}
+.tl li::before{content:"";position:absolute;left:-30px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--land)}
+.tl li.dn::before{background:var(--land)}
+.tl time{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);display:block}
+.tl b{display:block;font-weight:600}
+
+/* two cols */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.two>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15px}
+.two h4{margin:0 0 6px;font-family:var(--f-mono);font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.two p{margin:0}
+
+/* video */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.vcard{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--ink);min-width:0}
+.vcard:hover{border-color:var(--cloud)}
+.vthumb{aspect-ratio:16/9;max-width:100%;border-radius:8px;background:var(--ink);display:grid;place-items:center;position:relative;overflow:hidden}
+.vthumb svg{width:44px;height:44px}
+.vthumb em{position:absolute;left:10px;bottom:8px;font-family:var(--f-mono);font-size:11px;color:var(--bg);font-style:normal;letter-spacing:.05em;text-transform:uppercase}
+.vcard b{font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.vcard span{font-size:13px;color:var(--muted);line-height:1.4}
+.vframe{aspect-ratio:16/9;max-width:100%;border-radius:10px;overflow:hidden;background:#000}
+.vframe iframe{width:100%;height:100%;border:0;display:block}
+
+/* risks */
+.acc details{border-bottom:1px solid var(--line)}
+.acc summary{cursor:pointer;padding:14px 0;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:"+";font-family:var(--f-mono);color:var(--land)}
+.acc details[open] summary::after{content:"–"}
+.acc details p{color:var(--muted);margin:0 0 14px;font-size:15.5px}
+
+/* picker */
+.pick-out{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--land);border-radius:10px;padding:16px 18px;margin:0}
+.pick-out h3{margin:0 0 6px}
+.pick-out p{margin:0;font-size:15.5px}
+
+/* quiz */
+.q{margin:0 0 22px}
+.q p.qt{font-weight:600;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 12px;margin:0 0 6px;cursor:pointer;font-size:15.5px}
+.opt:hover:not(:disabled){border-color:var(--cloud)}
+.opt.ok{background:var(--cloud-soft);border-color:var(--cloud)}
+.opt.no{background:var(--land-soft);border-color:var(--land)}
+.opt:disabled{cursor:default}
+.exp{font-size:14.5px;color:var(--muted);margin:6px 0 0;min-height:0}
+.score{font-family:var(--f-display);font-weight:500;font-size:20px;margin:6px 0 12px}
+
+/* sources */
+ol.src{padding-left:0;list-style:none;counter-reset:s;margin:0}
+ol.src li{counter-increment:s;position:relative;padding:10px 12px 10px 44px;border-radius:8px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}
+ol.src li::before{content:counter(s);position:absolute;left:10px;top:10px;font-family:var(--f-mono);font-size:12.5px;color:var(--muted);width:26px;text-align:right}
+ol.src li:target{background:var(--land-soft)}
+.more a{display:block;margin:0 0 8px}
+footer{max-width:1120px;margin:0 auto;border-top:1px solid var(--line);padding-block:24px 40px;font-size:13.5px;color:var(--muted)}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.totop.show{opacity:1;pointer-events:auto}
+
+/* media */
+figure.media{margin:20px 0}
+figure.media video{width:100%;max-width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:12px;background:#000}
+figure.media figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+audio{width:100%;display:block;margin:8px 0 6px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0 0}
+.rc{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink);min-width:0}
+.rc:hover{border-color:var(--cloud)}
+.rc[hidden]{display:none}
+.rc em{font-style:normal;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--cloud)}
+.rc[data-k="c"] em{color:var(--land)}
+.rc b{font-weight:600;font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.rc span{font-size:14px;color:var(--muted);line-height:1.5}
+.rc small{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:auto;overflow-wrap:anywhere}
+#parcels rect{animation:pop .5s ease-out both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+#parcels rect{transform-box:fill-box;transform-origin:center}
+/* responsive */
+@media (max-width:1000px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  .menu-btn{display:inline-flex}
+  #toc{position:fixed;left:0;right:0;top:calc(54px + env(safe-area-inset-top,0px));max-height:calc(100vh - 54px - env(safe-area-inset-top,0px));background:var(--bg);border-bottom:1px solid var(--line);
+       padding:14px max(16px,env(safe-area-inset-left,0px)) 18px;z-index:45;display:none}
+  #toc.open{display:block}
+  .hero{grid-template-columns:minmax(0,1fr);padding-block:36px 24px}
+  #parcels{justify-self:start;max-width:300px}
+}
+@media (max-width:640px){
+  body{font-size:16.5px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .brand{font-size:12px}
+  abbr[data-tip]::after{position:fixed;left:16px;right:16px;width:auto;max-width:none;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .chart rect.b{animation:none}
+  #parcels rect{animation:none}
+  *{transition:none!important}
+}
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Облака и виртуальная земля</div>
+    <button class="btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="toc">Оглавление</button>
+    <button class="btn" id="themeBtn" aria-label="Переключить тему" title="Тема"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="progress" aria-hidden="true"></div>
+</header>
+
+<div class="hero" id="top">
+  <div>
+    <p class="eyebrow">Интернет-технологии · Web 3.0</p>
+    <h1>Облака и <span>виртуальная земля</span></h1>
+    <p class="lede">Как облачные вычисления стали фундаментом Web 3.0 и почему рынок цифровых участков сначала обвалился, а потом переключился на токенизацию реальных объектов.</p>
+    <div class="meta"><span>≈ 12 минут чтения</span><span>по материалам реферата</span><span>ноябрь 2026</span></div>
+  </div>
+  <svg id="parcels" viewBox="0 0 240 240" role="img" aria-label="Схема участков виртуальной земли: сетка клеток, часть которых занята"></svg>
+</div>
+
+<div class="stats" role="list">
+  <div class="stat" role="listitem"><b>723 млрд $</b><span>прогноз Gartner: мировые расходы на публичные облака в 2025 г.<a class="cite" href="#src-7">[7]</a></span></div>
+  <div class="stat" role="listitem"><b>&gt; 1 трлн $</b><span>оценка IDC на 2026 г.<a class="cite" href="#src-8">[8]</a></span></div>
+  <div class="stat" role="listitem"><b>416,5 млрд ₽</b><span>рынок облаков России в 2025 г. по iKS-Consulting<a class="cite" href="#src-9">[9]</a></span></div>
+  <div class="stat land" role="listitem"><b>−86…−92 %</b><span>падение средней цены участка в Decentraland и The Sandbox за 2022 г.<a class="cite" href="#src-13">[13]</a></span></div>
+</div>
+
+<div class="wrap">
+<nav id="toc" aria-label="Оглавление">
+  <h2>Оглавление</h2>
+  <ol>
+    <li class="grp">Контекст</li>
+    <li><a href="#video">Видео за 42 секунды</a></li>
+    <li><a href="#context">Путь к Web 3.0</a></li>
+    <li class="grp">Облачные вычисления</li>
+    <li><a href="#cloud">Что такое облако</a></li>
+    <li><a href="#models">Модели обслуживания</a></li>
+    <li><a href="#market">Рынок облаков</a></li>
+    <li><a href="#web3-role">Облако внутри Web 3.0</a></li>
+    <li class="grp">Виртуальная недвижимость</li>
+    <li><a href="#land">Что продают в метавселенной</a></li>
+    <li><a href="#boom">Бум и обвал</a></li>
+    <li><a href="#reality">Выход в реальный сектор</a></li>
+    <li><a href="#risks">Риски</a></li>
+    <li class="grp">Итоги</li>
+    <li><a href="#cases">Кейсы и исследования</a></li>
+    <li><a href="#impact">Какие технологии важнее</a></li>
+    <li><a href="#quiz">Проверьте себя</a></li>
+    <li><a href="#outro">Выводы</a></li>
+    <li><a href="#sources">Источники</a></li>
+  </ol>
+</nav>
+
+<article>
+
+<section id="video">
+  <p class="sec-tag">Мультимедиа</p>
+  <h2>Видео за 42 секунды<a class="anchor" href="#video" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Анимированный ролик пересказывает главное из этой страницы: кто за что отвечает в облаке, как растёт рынок, как обвалились цены на виртуальную землю и как недвижимость делят на токены. Звук в ролике музыкальный, смысл передают субтитры.</p>
+  <figure class="media">
+    <video id="vid" controls preload="metadata" playsinline poster="media/poster.jpg" src="media/explainer.mp4">Ваш браузер не воспроизводит видео.</video>
+    <figcaption>Ролик собран из данных этой страницы: Gartner<a class="cite" href="#src-7">[7]</a>, IDC<a class="cite" href="#src-8">[8]</a>, Cointelegraph<a class="cite" href="#src-13">[13]</a>, The Block<a class="cite" href="#src-14">[14]</a>, Dubai Media Office<a class="cite" href="#src-16">[16]</a>.</figcaption>
+  </figure>
+  <div class="acc"><details><summary>Что показано в ролике</summary><p>0–5 с: заставка, участки виртуальной земли. 5–13 с: граница ответственности в моделях Локально, IaaS, PaaS, SaaS. 13–21 с: мировые расходы на облака (595,7, 723,4 млрд $ и свыше 1 трлн $ по оценке IDC). 21–29 с: падение средней цены участка в Decentraland с 37 238 до 5 163 $ (−86 %). 29–37 с: токенизация реального объекта в Дубае. 37–42 с: вывод.</p></details></div>
+  <h3>Саундтрек для чтения</h3>
+  <audio id="aud" controls preload="none" src="media/soundtrack.mp3">Ваш браузер не воспроизводит аудио.</audio>
+  <p class="fig-note">Спокойная музыка без вокала, сгенерирована программно. Включите её, если хотите читать под фон.</p>
+</section>
+
+<section id="context">
+  <p class="sec-tag">Контекст</p>
+  <h2>Путь к Web 3.0<a class="anchor" href="#context" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Инфокоммуникационные технологии за три десятилетия стали базовой инфраструктурой экономики. Интернет-технологии прошли путь от статических страниц к распределённым, интеллектуальным и иммерсивным системам, которые принято объединять понятием «Web 3.0».</p>
+  <div class="card">
+    <div class="seg" role="tablist" aria-label="Поколения Web" id="webTabs">
+      <button role="tab" aria-selected="true" data-p="w1">Web 1.0</button>
+      <button role="tab" aria-selected="false" data-p="w2">Web 2.0</button>
+      <button role="tab" aria-selected="false" data-p="w3">Web 3.0</button>
+    </div>
+    <div class="panel" id="w1"><p style="margin:0">Статические страницы. Пользователь читает, автор публикует. Главная задача: связность и доступ к информации.</p></div>
+    <div class="panel" id="w2" hidden><p style="margin:0">Социальные и интерактивные сервисы. Пользователи создают контент, платформы собирают данные и становятся посредниками. Начинается массовый переход в облака.</p></div>
+    <div class="panel" id="w3" hidden><p style="margin:0">Децентрализация, владение данными и цифровыми активами, доверие через криптографию и открытые протоколы. Сюда же относят семантическую паутину, ИИ, 3D и метавселенные.</p></div>
+  </div>
+  <h3>Цифровая экономика</h3>
+  <p>Это хозяйственная деятельность, где ключевым фактором производства стали данные в цифровом виде. В России её основные направления закреплены программой «Цифровая экономика Российской Федерации» (распоряжение Правительства № 1632-р от 28.07.2017)<a class="cite" href="#src-1">[1]</a>. Роль интернет-технологий в ней: связность, единая среда исполнения сервисов (облако), обмен данными между системами и удобные интерфейсы.</p>
+  <h3>Индустрия 4.0</h3>
+  <p>Термин появился в Германии в 2011 г., систематическое изложение дано в отчёте рабочей группы Х. Кагермана<a class="cite" href="#src-2">[2]</a>. Идея: «умные» кибер-физические производства, где оборудование, изделия и информационные системы обмениваются данными через сеть. К. Шваб считает это частью четвёртой промышленной революции<a class="cite" href="#src-3">[3]</a>. Среди перспективных технологий: <abbr tabindex="0" data-tip="Industrial Internet of Things: подключённое промышленное оборудование и датчики">IIoT</abbr>, облачные и граничные вычисления, цифровые двойники, AR/VR и блокчейн для прослеживаемости поставок.</p>
+  <h3>Два смысла «Web 3.0»</h3>
+  <p>Сначала так называли семантическую паутину Т. Бернерса-Ли: информация с формализованным смыслом, понятным программам<a class="cite" href="#src-4">[4]</a>. Сегодня чаще имеют в виду децентрализованный Интернет, где пользователи владеют данными и активами. Из десятков трендов Web 3.0 дальше разобраны два: облачные вычисления как фундамент и виртуальная недвижимость как область применения.</p>
+</section>
+
+<section id="cloud">
+  <p class="sec-tag">Облачные вычисления</p>
+  <h2>Что такое облако<a class="anchor" href="#cloud" aria-label="Ссылка на раздел">#</a></h2>
+  <p>NIST определяет облачные вычисления как модель повсеместного сетевого доступа по требованию к общему пулу настраиваемых ресурсов (сети, серверы, хранилища, приложения), которые можно быстро выделить и освободить с минимальными усилиями по управлению<a class="cite" href="#src-5">[5]</a>. Российский межгосударственный стандарт ГОСТ ISO/IEC 17788-2016 описывает то же как парадигму сетевого доступа к масштабируемому и эластичному пулу общих физических или виртуальных ресурсов с самообслуживанием и администрированием по требованию<a class="cite" href="#src-6">[6]</a>.</p>
+  <p>Стандарт выделяет шесть ключевых характеристик. Нажмите на любую, чтобы раскрыть.</p>
+  <div class="six">
+    <details><summary>Широкий сетевой доступ</summary><p>Ресурсы доступны через сеть стандартными механизмами с разных клиентских устройств.</p></details>
+    <details><summary>Измеримое обслуживание</summary><p>Потребление измеряется, поэтому платят только за фактически использованные мощности.</p></details>
+    <details><summary>Мультиарендность</summary><p>Ресурсы провайдера обслуживают нескольких потребителей с логической изоляцией данных.</p></details>
+    <details><summary>Самообслуживание по требованию</summary><p>Потребитель сам подключает и отключает ресурсы, без участия сотрудников провайдера.</p></details>
+    <details><summary>Быстрая эластичность</summary><p>Ресурсы быстро наращивают и сокращают вслед за нагрузкой.</p></details>
+    <details><summary>Пул ресурсов</summary><p>Физические и виртуальные ресурсы объединены и динамически распределяются между потребителями.</p></details>
+  </div>
+  <h3>Модели развёртывания</h3>
+  <p>Стандарт различает публичное, частное, общественное (community) и гибридное облако<a class="cite" href="#src-6">[6]</a>. На практике растёт доля гибридных и мультиоблачных схем: компания сочетает свои ресурсы с услугами нескольких провайдеров, чтобы не зависеть от одного поставщика и выполнить требования к локализации данных.</p>
+  <h3>Посмотреть и послушать</h3>
+  <div class="vgrid">
+    <div style="grid-column:1/-1"><div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/M988_fsOSWo" title="Cloud Computing In 6 Minutes (Simplilearn)" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="fig-note">Видео встроено с YouTube: Cloud Computing In 6 Minutes, Simplilearn.</p></div>
+    <a class="vcard" href="https://www.ibm.com/think/videos/iaas" target="_blank" rel="noopener">
+      <div class="vthumb"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff" opacity=".92"/><path d="M19 15l16 9-16 9z" fill="#13202B"/></svg><em>ibm.com</em></div>
+      <b>IaaS Explained</b>
+      <span>IBM Cloud, Брэдли Кнапп. Как инфраструктура как услуга выдаёт вычисления, хранилище и сеть по требованию. Английский язык.</span>
+    </a>
+  </div>
+</section>
+
+<section id="models">
+  <p class="sec-tag">Облачные вычисления</p>
+  <h2>Модели обслуживания<a class="anchor" href="#models" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Основные модели: <abbr tabindex="0" data-tip="Infrastructure as a Service: инфраструктура как услуга">IaaS</abbr>, <abbr tabindex="0" data-tip="Platform as a Service: платформа как услуга">PaaS</abbr> и <abbr tabindex="0" data-tip="Software as a Service: программное обеспечение как услуга">SaaS</abbr>. Стандарт добавляет CompaaS, DSaaS, NaaS и CaaS (вычисления, хранение данных, сеть и обмен информацией как услуга)<a class="cite" href="#src-6">[6]</a>. Главное различие в том, кто за что отвечает.</p>
+  <div class="card">
+    <p class="fig-title">Граница ответственности</p>
+    <div class="seg" id="modelSeg" aria-label="Выбор модели">
+      <button aria-pressed="false" data-m="onprem">Локально</button>
+      <button aria-pressed="false" data-m="iaas">IaaS</button>
+      <button aria-pressed="false" data-m="paas">PaaS</button>
+      <button aria-pressed="true" data-m="saas">SaaS</button>
+    </div>
+    <div class="stack" id="stack"></div>
+    <div class="legend"><span><i style="background:var(--land)"></i>управляет потребитель</span><span><i style="background:var(--cloud)"></i>управляет облачный провайдер</span></div>
+    <p class="fig-note" id="modelNote"></p>
+  </div>
+</section>
+
+<section id="market">
+  <p class="sec-tag">Облачные вычисления</p>
+  <h2>Рынок облаков<a class="anchor" href="#market" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Облака остаются одним из самых быстрорастущих сегментов ИТ-рынка. По прогнозу Gartner, расходы конечных пользователей на публичные облачные сервисы вырастут с 595,7 млрд $ в 2024 г. до 723,4 млрд $ в 2025 г. (+21,5 %). Быстрее всего растёт IaaS (+24,8 %) из-за спроса на инфраструктуру для задач ИИ<a class="cite" href="#src-7">[7]</a>. По оценке IDC, в 2026 г. расходы превысят 1 трлн $ при росте около 21 %, а PaaS станет самой быстрорастущей категорией (+37 %)<a class="cite" href="#src-8">[8]</a>.</p>
+  <div class="card chart">
+    <p class="fig-title">Мировые расходы на публичные облака, млрд $</p>
+    <div class="seg" id="gSeg"><button aria-pressed="true" data-g="seg">По сегментам</button><button aria-pressed="false" data-g="tot">Всего</button></div>
+    <div id="gChart"></div>
+    <div class="legend" id="gLegend"></div>
+    <p class="fig-note">Источник: Gartner<a class="cite" href="#src-7">[7]</a>, ноябрь 2024 (прогноз на 2025 г.).</p>
+  </div>
+  <p>Российский рынок растёт ещё быстрее, но оценки заметно расходятся. По данным iKS-Consulting, в 2025 г. рынок составил 416,5 млрд ₽ (+32,8 % к 322,3 млрд ₽ в 2024 г.)<a class="cite" href="#src-9">[9]</a>. Аналитики MWS Cloud насчитали 226,9 млрд ₽ при росте около 37 %; доля облаков в ИТ-рынке выросла с 10,2 % до более чем 15 %<a class="cite" href="#src-10">[10]</a>. Расхождение связано с методологией: оценка iKS включает ИИ-технологии. Участники рынка ждут роста и в 2026 г., но более умеренного. После ухода зарубежных провайдеров выросла доля Cloud.ru, Yandex Cloud, Selectel и VK Tech, а новый драйвер спроса: GPU-инфраструктура для генеративного ИИ<a class="cite" href="#src-9">[9]</a>.</p>
+  <div class="card chart">
+    <p class="fig-title">Облачный рынок России, млрд ₽</p>
+    <div class="seg" id="rSeg"><button aria-pressed="true" data-r="dyn">Динамика (iKS)</button><button aria-pressed="false" data-r="est">Оценки 2025 г.</button></div>
+    <div id="rChart"></div>
+    <p class="fig-note" id="rNote"></p>
+  </div>
+</section>
+
+<section id="web3-role">
+  <p class="sec-tag">Облачные вычисления</p>
+  <h2>Облако внутри Web 3.0<a class="anchor" href="#web3-role" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Web 3.0 заявляет децентрализацию, но на облаке держится почти весь его стек.</p>
+  <ul class="plain">
+    <li><b>Блокчейн-узлы.</b> Большинство узлов, индексаторов и шлюзов работают на облачных мощностях: так проще обеспечить высокую доступность.</li>
+    <li><b>3D и метавселенные.</b> Рендеринг сцен, синхронизация состояния множества пользователей и доставка контента через <abbr tabindex="0" data-tip="Content Delivery Network: сеть серверов, раздающих контент ближе к пользователю">CDN</abbr> реализованы как облачные сервисы.</li>
+    <li><b>Искусственный интеллект.</b> Облако обучает и запускает модели для рекомендаций, генерации контента и анализа смарт-контрактов.</li>
+    <li><b>Граничные вычисления.</b> Связка облака и Edge/Fog снижает задержки, критичные для VR/AR.</li>
+  </ul>
+  <div class="acc">
+    <details><summary>Где облако спорит с идеей децентрализации</summary><p>Инфраструктура сосредоточена у нескольких крупных провайдеров. Это создаёт риск единой точки отказа и зависимости от поставщика (vendor lock-in), а также вопросы безопасности, суверенитета и локализации данных.</p></details>
+    <details><summary>Как с этим справляются</summary><p>Мультиоблачные стратегии, децентрализованные облачные платформы и открытые стандарты, которые позволяют переносить нагрузку между провайдерами.</p></details>
+  </div>
+</section>
+
+<section id="land">
+  <p class="sec-tag land">Виртуальная недвижимость</p>
+  <h2>Что продают в метавселенной<a class="anchor" href="#land" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Виртуальная недвижимость — цифровые участки, здания и пространства в виртуальных мирах. Права на них, как правило, оформлены невзаимозаменяемыми токенами (<abbr tabindex="0" data-tip="Non-fungible token: уникальный токен в блокчейне, подтверждающий право на цифровой объект">NFT</abbr>). Это «пиксели на экране», ценность которых определяется трафиком посетителей: на участке можно построить общественное пространство для аренды, магазин или шоурум бренда. Минимальный участок Decentraland — 16×16 м, цены выражены во внутренней криптовалюте MANA<a class="cite" href="#src-11">[11]</a>.</p>
+  <h3>Три значения термина</h3>
+  <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div><h4>1 · Цифровая земля</h4><p>Участки в блокчейн-мирах: Decentraland, The Sandbox и др.</p></div>
+    <div><h4>2 · Виртуальные копии</h4><p>3D-туры и цифровые двойники зданий реального мира.</p></div>
+    <div><h4>3 · Токенизация</h4><p>Права на физический объект или доли в нём как цифровые токены.</p></div>
+  </div>
+  <h3>Как это устроено технически</h3>
+  <p>Право собственности фиксируется в блокчейне, а интерактивное содержимое живёт во внешних, в том числе облачных, системах. Поэтому масштаб виртуальных миров упирается в облачную инфраструктуру. Нажимайте на узлы схемы.</p>
+  <div class="card">
+    <p class="fig-title">Экосистема виртуальной недвижимости</p>
+    <div class="flow" id="flow"></div>
+    <p id="flowtxt" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="boom">
+  <p class="sec-tag land">Виртуальная недвижимость</p>
+  <h2>Бум и обвал<a class="anchor" href="#boom" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Интерес к виртуальной земле взорвался в 2021 г. вместе с бумом NFT. Затем рынок пережил резкую коррекцию.</p>
+  <ol class="tl">
+    <li><time>2021</time><b>501 млн $ продаж</b>Четыре крупнейшие платформы: The Sandbox, Decentraland, Cryptovoxels, Somnium Space (MetaMetric Solutions)<a class="cite" href="#src-12">[12]</a>.</li>
+    <li><time>ноябрь 2021</time><b>Пик: около 1 млрд $ в неделю</b>McKinsey прогнозирует метавселенную в 5 трлн $ к 2030 г.<a class="cite" href="#src-13">[13]</a></li>
+    <li class="dn"><time>февраль 2022</time><b>Пик цены в Decentraland: 37 238 $</b>Средняя цена участка<a class="cite" href="#src-13">[13]</a>.</li>
+    <li class="dn"><time>август 2022</time><b>−85 % за полгода</b>Шесть крупных проектов на Ethereum: с ≈17 000 до ≈2 500 $ за участок<a class="cite" href="#src-13">[13]</a>.</li>
+    <li class="dn"><time>октябрь 2022</time><b>38 или 7 тысяч пользователей в день?</b>Спор DappRadar и самой платформы<a class="cite" href="#src-15">[15]</a>.</li>
+    <li class="dn"><time>декабрь 2022</time><b>Объём торгов −96 %</b>С 49,2 млн $ в январе до 2 млн $ в ноябре<a class="cite" href="#src-14">[14]</a>.</li>
+  </ol>
+  <div class="card chart">
+    <p class="fig-title">До и после: 2022 год</p>
+    <div class="seg" id="lSeg">
+      <button aria-pressed="true" data-l="dcl">Decentraland</button>
+      <button aria-pressed="false" data-l="sbx">The Sandbox</button>
+      <button aria-pressed="false" data-l="vol">Объём торгов</button>
+    </div>
+    <div class="big"><b id="lPct"></b><span id="lWhat"></span></div>
+    <div id="lChart"></div>
+    <p class="fig-note" id="lNote"></p>
+  </div>
+  <h3>Не только спекуляция, но и пустота</h3>
+  <p>DappRadar насчитал у Decentraland 38 ежедневно активных пользователей, считая только кошельки, которые взаимодействуют со смарт-контрактами. Платформа оспорила цифру и привела около 7 тыс. ежедневных посетителей и 56,7 тыс. активных в месяц, однако это данные собственного трекера<a class="cite" href="#src-15">[15]</a>. Даже по оптимистичной оценке аудитория несопоставима с капитализацией проекта.</p>
+  <div class="two">
+    <div><h4>Критики</h4><p>Цифровую землю можно создавать без ограничений, значит, это «пирамида».</p></div>
+    <div><h4>Сторонники</h4><p>Блокчейн делает каждый участок уникальным, а дефицит создают лимит участков и привлекательные локации<a class="cite" href="#src-12">[12]</a>.</p></div>
+  </div>
+</section>
+
+<section id="reality">
+  <p class="sec-tag land">Виртуальная недвижимость</p>
+  <h2>Выход в реальный сектор<a class="anchor" href="#reality" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Рядом со спекулятивным рынком NFT-земли развиваются практические направления, связанные с реальной недвижимостью.</p>
+  <h3>3D-туры и цифровые двойники</h3>
+  <p>Застройщики и агентства показывают ещё не построенную квартиру с любого устройства. В основе: облачный рендеринг и технологии VR/AR.</p>
+  <h3>Токенизация: пилот Дубая</h3>
+  <p>В марте 2025 г. Департамент земель Дубая запустил пилот токенизации недвижимости вместе с регулятором виртуальных активов VARA и Dubai Future Foundation. Токены фиксируют права собственности в блокчейне и позволяют нескольким инвесторам совместно владеть одним объектом. Рынок токенизации в эмирате оценивают в 60 млрд дирхамов к 2033 г. (около 7 % всех сделок с недвижимостью)<a class="cite" href="#src-16">[16]</a>. Идеи Web 3.0 встраиваются в официальный реестр прав.</p>
+  <h3>Видео по теме</h3>
+  <p>Эти ролики записаны на пике рынка 2021–2022 гг. и передают тогдашние ожидания. Смотрите их вместе с разделом «Бум и обвал».</p>
+  <div class="vgrid">
+    <a class="vcard" href="https://realvision.com/shows/cryptoverse/videos/welcome-to-the-metaverse-the-first-digital-real-estate-nft-fund-OwV6" target="_blank" rel="noopener">
+      <div class="vthumb"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff" opacity=".92"/><path d="M19 15l16 9-16 9z" fill="#13202B"/></svg><em>realvision.com</em></div>
+      <b>Welcome to the Metaverse: the first digital real estate NFT fund</b>
+      <span>Real Vision, Cryptoverse. О первом фонде цифровой недвижимости на NFT. Английский язык.</span>
+    </a>
+    <a class="vcard" href="https://coinbureau.com/videos/top-5-virtual-land-nfts-best-metaverse-plays" target="_blank" rel="noopener">
+      <div class="vthumb"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff" opacity=".92"/><path d="M19 15l16 9-16 9z" fill="#13202B"/></svg><em>coinbureau.com</em></div>
+      <b>TOP 5 Virtual Land NFTs: best metaverse plays?</b>
+      <span>Coin Bureau. Обзор платформ с цифровой землёй. Инвестиционный взгляд 2021 г. Английский язык.</span>
+    </a>
+  </div>
+  <h3>Читать дальше</h3>
+  <div class="more">
+    <a href="https://cointelegraph.com/explained/why-real-estate-investors-are-going-crazy-over-virtual-lands" target="_blank" rel="noopener">Cointelegraph: What are virtual lands in the metaverse?</a>
+    <a href="https://techinsights.linklaters.com/post/102i6vw/metaverse-series-9-real-estate-in-the-metaverse-oxymoron-or-a-reality-of-the" target="_blank" rel="noopener">Linklaters: Metaverse series 9. Real estate in the metaverse</a>
+    <a href="https://doi.org/10.6028/NIST.SP.800-145" target="_blank" rel="noopener">NIST SP 800-145: The NIST Definition of Cloud Computing</a>
+  </div>
+</section>
+
+<section id="risks">
+  <p class="sec-tag land">Виртуальная недвижимость</p>
+  <h2>Риски<a class="anchor" href="#risks" aria-label="Ссылка на раздел">#</a></h2>
+  <div class="acc">
+    <details><summary>Волатильность и зависимость от платформы</summary><p>Ликвидность держится на популярности конкретного мира. Если платформа закроется, объекты потеряют стоимость<a class="cite" href="#src-12">[12]</a>.</p></details>
+    <details><summary>Нужен токен платформы</summary><p>Чтобы купить участок, приходится сначала приобрести нативный токен этой платформы, например MANA<a class="cite" href="#src-12">[12]</a>.</p></details>
+    <details><summary>Неясный правовой статус</summary><p>В большинстве юрисдикций виртуальная собственность не равна праву собственности на вещь.</p></details>
+    <details><summary>Условная децентрализация</summary><p>Серверы миров и интерфейсы централизованы, поэтому «децентрализованное» владение зависит от чужой инфраструктуры.</p></details>
+    <details><summary>Безопасность</summary><p>Кошельки, смарт-контракты и мошенничество остаются постоянной угрозой.</p></details>
+  </div>
+</section>
+
+<section id="cases">
+  <p class="sec-tag">Материалы</p>
+  <h2>Кейсы и исследования<a class="anchor" href="#cases" aria-label="Ссылка на раздел">#</a></h2>
+  <p>Подборка внешних материалов по обеим темам. Выберите тип, чтобы отфильтровать список. Все ссылки открываются в новой вкладке.</p>
+  <div class="seg" id="rcSeg">
+    <button aria-pressed="true" data-f="all">Все</button>
+    <button aria-pressed="false" data-f="r">Исследования</button>
+    <button aria-pressed="false" data-f="a">Экспертные статьи</button>
+    <button aria-pressed="false" data-f="c">Практические кейсы</button>
+  </div>
+  <div class="rgrid" id="rcGrid">
+    <a class="rc" data-k="r" href="https://doi.org/10.6028/NIST.SP.800-145" target="_blank" rel="noopener"><em>Исследование · облака</em><b>The NIST Definition of Cloud Computing</b><span>Базовое определение облачных вычислений: основные характеристики, модели обслуживания и развёртывания.</span><small>doi.org · NIST SP 800-145</small></a>
+    <a class="rc" data-k="r" href="https://www.gartner.com/en/newsroom/press-releases/2024-11-19-gartner-forecasts-worldwide-public-cloud-end-user-spending-to-total-723-billion-dollars-in-2025" target="_blank" rel="noopener"><em>Исследование · облака</em><b>Gartner: расходы на публичные облака в 2025 г.</b><span>Прогноз 723,4 млрд $ (+21,5 %), быстрее всего растёт IaaS.</span><small>gartner.com</small></a>
+    <a class="rc" data-k="r" href="https://www.biztechreports.com/news-archive/2026/3/20/global-public-cloud-spending-to-surpass-1-trillion-in-2026-driven-by-paas-and-ai-platform-adoption-idc-march-23-2026" target="_blank" rel="noopener"><em>Исследование · облака</em><b>IDC: расходы на облака превысят 1 трлн $ в 2026 г.</b><span>Рост около 21 %, самая быстрорастущая категория — PaaS.</span><small>biztechreports.com</small></a>
+    <a class="rc" data-k="r" href="https://www.comnews.ru/content/243065/2026-01-12/2026-w03/1008/rynok-oblachnykh-servisov-2026-g-prodolzhit-rost" target="_blank" rel="noopener"><em>Исследование · облака</em><b>Рынок облачных сервисов в России, 2025 г.</b><span>416,5 млрд ₽ по оценке iKS-Consulting, рост 32,8 %.</span><small>comnews.ru</small></a>
+    <a class="rc" data-k="r" href="https://www.mckinsey.com/about-us/new-at-mckinsey-blog/meet-the-metaverse-creating-real-value-in-a-virtual-world" target="_blank" rel="noopener"><em>Исследование · метавселенная</em><b>McKinsey: Meet the metaverse</b><span>Оценка до 5 трлн $ к 2030 г.; опрос более 3 400 потребителей и около 450 руководителей (июнь 2022 г.).</span><small>mckinsey.com</small></a>
+    <a class="rc" data-k="a" href="https://www.anti-malware.ru/analytics/Technology_Analysis/Migration-to-the-Russian-cloud" target="_blank" rel="noopener"><em>Экспертная статья · облака</em><b>Миграция в российское облако: этапы, стратегии переноса, чек-лист и кейсы</b><span>Аналитический обзор Anti-Malware.ru о переходе в облако.</span><small>anti-malware.ru</small></a>
+    <a class="rc" data-k="a" href="https://sber.pro/publication/razumnyi-pereezd-poshagovoe-rukovodstvo-po-migratsii-v-oblako/" target="_blank" rel="noopener"><em>Экспертная статья · облака</em><b>Разумный переезд: пошаговое руководство по миграции в облако</b><span>Практическое руководство на Sber.pro.</span><small>sber.pro</small></a>
+    <a class="rc" data-k="a" href="https://cointelegraph.com/explained/why-real-estate-investors-are-going-crazy-over-virtual-lands" target="_blank" rel="noopener"><em>Экспертная статья · недвижимость</em><b>What are virtual lands in the metaverse?</b><span>Объяснение того, как устроены виртуальные участки и почему ими интересуются инвесторы.</span><small>cointelegraph.com</small></a>
+    <a class="rc" data-k="a" href="https://techinsights.linklaters.com/post/102i6vw/metaverse-series-9-real-estate-in-the-metaverse-oxymoron-or-a-reality-of-the" target="_blank" rel="noopener"><em>Экспертная статья · право</em><b>Linklaters: Metaverse series 9. Real estate in the metaverse</b><span>Юридический взгляд на недвижимость в метавселенной.</span><small>techinsights.linklaters.com</small></a>
+    <a class="rc" data-k="a" href="https://forklog.com/hub-archive/kak-kupit-zemlyu-v-metavselennoj/" target="_blank" rel="noopener"><em>Экспертная статья · недвижимость</em><b>Как купить землю в метавселенной?</b><span>Пошаговое объяснение на русском: платформы, NFT, площадки.</span><small>forklog.com</small></a>
+    <a class="rc" data-k="c" href="https://yandex.cloud/ru/cases/napoleon-it" target="_blank" rel="noopener"><em>Кейс · облака</em><b>Napoleon IT: переезд в Yandex Cloud</b><span>Система динамического ценообразования PowerPrice, мобильные приложения для более чем 20 млн пользователей и 40 ТБ данных. Доступность 99,9 %, развёртывание новых мощностей быстрее: с трёх дней до 15 минут.</span><small>yandex.cloud</small></a>
+    <a class="rc" data-k="c" href="https://therealdeal.com/2021/11/24/this-2-4m-virtual-land-deal-is-largest-ever-for-digital-real-estate" target="_blank" rel="noopener"><em>Кейс · виртуальная земля</em><b>Tokens.com купила квартал мод в Decentraland</b><span>Metaverse Group: 116 участков в Fashion District за 618 000 MANA (≈2,4 млн $) в ноябре 2021 г., под показы мод.</span><small>therealdeal.com</small></a>
+    <a class="rc" data-k="c" href="https://therealdeal.com/2021/12/01/virtual-real-estate-speculators-notch-another-record-deal" target="_blank" rel="noopener"><em>Кейс · виртуальная земля</em><b>Republic Realm и Atari в The Sandbox</b><span>Покупка участков, включая один из крупнейших (24×24), за 4,3 млн $. Планы: совместная разработка, вероятно игры play-to-earn.</span><small>therealdeal.com</small></a>
+    <a class="rc" data-k="c" href="https://mediaoffice.ae/news/2025/march/19-03/dubai-land-department-launches-real-estate-tokenisation-project" target="_blank" rel="noopener"><em>Кейс · токенизация</em><b>Дубай: пилот токенизации недвижимости</b><span>Департамент земель запускает пилот в марте 2025 г.: права на объект фиксируются токенами, возможно совладение.</span><small>mediaoffice.ae</small></a>
+  </div>
+  <p class="fig-note">Кейсы 2021 г. показывают настроения на пике рынка. Сопоставьте их с разделом «Бум и обвал».</p>
+</section>
+
+<section id="impact">
+  <p class="sec-tag">Итоги</p>
+  <h2>Какие технологии важнее<a class="anchor" href="#impact" aria-label="Ссылка на раздел">#</a></h2>
+  <p>По оценке автора реферата, на развитие виртуальной недвижимости сильнее всего повлияют четыре технологии. Они устраняют причины обвала 2022 г.: отсутствие практической пользы и слабый пользовательский опыт. Выберите технологию.</p>
+  <div class="seg" id="pickSeg">
+    <button aria-pressed="true" data-k="tok">Токенизация и блокчейн</button>
+    <button aria-pressed="false" data-k="cloud">Облако и Edge</button>
+    <button aria-pressed="false" data-k="xr">VR/AR/MR и 3D</button>
+    <button aria-pressed="false" data-k="ai">Искусственный интеллект</button>
+  </div>
+  <div class="pick-out" aria-live="polite"><h3 id="pickH"></h3><p id="pickP"></p></div>
+</section>
+
+<section id="quiz">
+  <p class="sec-tag">Итоги</p>
+  <h2>Проверьте себя<a class="anchor" href="#quiz" aria-label="Ссылка на раздел">#</a></h2>
+  <div id="quizBox"></div>
+</section>
+
+<section id="outro">
+  <p class="sec-tag">Итоги</p>
+  <h2>Выводы<a class="anchor" href="#outro" aria-label="Ссылка на раздел">#</a></h2>
+  <ul class="plain">
+    <li>Облачные вычисления — инфраструктурный фундамент Web 3.0. Мировой рынок публичных облаков в 2025 г. оценивается в 723 млрд $, в 2026 г. по оценке IDC превысит 1 трлн $. Российский рынок вырос примерно на треть<a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-9">[9]</a>.</li>
+    <li>ГОСТ ISO/IEC 17788-2016 даёт единый язык для оценки облачных услуг. Главные риски: зависимость от провайдера, безопасность и централизация<a class="cite" href="#src-6">[6]</a>.</li>
+    <li>NFT-земля пережила бум 2021 г. и падение цен на 85–92 % в 2022 г. из-за низкой реальной активности<a class="cite" href="#src-13">[13]</a><a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-15">[15]</a>.</li>
+    <li>Устойчивые перспективы связаны с 3D-визуализацией, цифровыми двойниками и токенизацией реальной недвижимости, как в пилоте Дубая<a class="cite" href="#src-16">[16]</a>.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <p class="sec-tag">Материалы</p>
+  <h2>Источники<a class="anchor" href="#sources" aria-label="Ссылка на раздел">#</a></h2>
+  <ol class="src">
+    <li id="src-1">Об утверждении программы «Цифровая экономика Российской Федерации»: распоряжение Правительства Российской Федерации от 28 июля 2017 г. № 1632-р.</li>
+    <li id="src-2">Kagermann H., Wahlster W., Helbig J. Recommendations for implementing the strategic initiative INDUSTRIE 4.0. Frankfurt/Main: acatech, 2013. 84 p.</li>
+    <li id="src-3">Шваб К. Четвёртая промышленная революция. М.: Эксмо, 2016. 138 с.</li>
+    <li id="src-4">Berners-Lee T., Hendler J., Lassila O. The Semantic Web // Scientific American. 2001. Vol. 284, № 5. P. 34–43.</li>
+    <li id="src-5">Mell P., Grance T. The NIST Definition of Cloud Computing: Special Publication 800-145. Gaithersburg: NIST, 2011. <a href="https://doi.org/10.6028/NIST.SP.800-145" target="_blank" rel="noopener">DOI 10.6028/NIST.SP.800-145</a></li>
+    <li id="src-6">ГОСТ ISO/IEC 17788-2016. Информационные технологии. Облачные вычисления. Общие положения и терминология. Введ. 2017-11-01. <a href="https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/16/gost_ISO_IEC_17788-2016_mezhgosudarstvennyy_standart.html" target="_blank" rel="noopener">meganorm.ru</a></li>
+    <li id="src-7">Gartner Forecasts Worldwide Public Cloud End-User Spending to Total $723 Billion in 2025. Gartner, 19 Nov 2024. <a href="https://www.gartner.com/en/newsroom/press-releases/2024-11-19-gartner-forecasts-worldwide-public-cloud-end-user-spending-to-total-723-billion-dollars-in-2025" target="_blank" rel="noopener">gartner.com</a></li>
+    <li id="src-8">Global Public Cloud Spending to Surpass $1 Trillion in 2026, Driven by PaaS and AI Platform Adoption – IDC. BizTech Reports, 2026. <a href="https://www.biztechreports.com/news-archive/2026/3/20/global-public-cloud-spending-to-surpass-1-trillion-in-2026-driven-by-paas-and-ai-platform-adoption-idc-march-23-2026" target="_blank" rel="noopener">biztechreports.com</a></li>
+    <li id="src-9">Рынок облачных сервисов в 2026 г. продолжит рост. ComNews, 12 янв. 2026. <a href="https://www.comnews.ru/content/243065/2026-01-12/2026-w03/1008/rynok-oblachnykh-servisov-2026-g-prodolzhit-rost" target="_blank" rel="noopener">comnews.ru</a></li>
+    <li id="src-10">Облака стали самым быстрорастущим сегментом ИТ-рынка в 2025 году. Anti-Malware.ru, 16 февр. 2026. <a href="https://www.anti-malware.ru/news/2026-02-16-121598/49068" target="_blank" rel="noopener">anti-malware.ru</a></li>
+    <li id="src-11">Булах Ю. Как купить землю в метавселенной? ForkLog, 21 нояб. 2022. <a href="https://forklog.com/hub-archive/kak-kupit-zemlyu-v-metavselennoj/" target="_blank" rel="noopener">forklog.com</a></li>
+    <li id="src-12">Трейвас П. Недвижимость в метавселенных: новая реальность или мыльный пузырь. РБК Недвижимость, 15 февр. 2022. <a href="https://realty.rbc.ru/amp/news/6208cce29a79471047e31af6" target="_blank" rel="noopener">realty.rbc.ru</a></li>
+    <li id="src-13">Gola Y. Metaverse housing bubble bursting? Virtual land prices crash 85% amid waning interest. Cointelegraph, 8 Aug 2022. <a href="https://cointelegraph.com/news/metaverse-housing-bubble-bursting-virtual-land-prices-crash-85-amid-waning-interest" target="_blank" rel="noopener">cointelegraph.com</a></li>
+    <li id="src-14">Manoylov M. K. Metaverse market collapses, with monthly platform sales falling 96% so far this year. The Block, 21 Dec 2022. <a href="https://www.theblock.co/amp/post/197062/metaverse-market-collapses-with-monthly-platform-sales-falling-96-so-far-this-year" target="_blank" rel="noopener">theblock.co</a></li>
+    <li id="src-15">Jimenez J. This billion-dollar metaverse claims it has 7000 daily users, not 38. PC Gamer, 13 Oct 2022. <a href="https://www.pcgamer.com/this-billion-dollar-metaverse-claims-it-has-7000-daily-users-not-38" target="_blank" rel="noopener">pcgamer.com</a></li>
+    <li id="src-16">Dubai Land Department launches pilot phase of the Real Estate Tokenisation Project. Dubai Media Office, 19 March 2025. <a href="https://mediaoffice.ae/news/2025/march/19-03/dubai-land-department-launches-real-estate-tokenisation-project" target="_blank" rel="noopener">mediaoffice.ae</a></li>
+  </ol>
+</section>
+
+</article>
+</div>
+
+<footer>Лонглид подготовлен по материалам реферата по дисциплине «Интернет-технологии», МГТУ «СТАНКИН», 2026. Данные приведены по цитируемым источникам; номера в квадратных скобках ведут к списку литературы.</footer>
+
+<button class="btn totop" id="totop" aria-label="Наверх">↑ Наверх</button>
+
+<script>
+(function(){
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var nf=function(n,d){return n.toLocaleString('ru-RU',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})};
+
+/* theme */
+var root=document.documentElement;
+try{var t=localStorage.getItem('lr-theme'); if(t) root.setAttribute('data-theme',t);}catch(e){}
+$('#themeBtn').addEventListener('click',function(){
+  var cur=root.getAttribute('data-theme');
+  var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var next=dark?'light':'dark'; root.setAttribute('data-theme',next);
+  try{localStorage.setItem('lr-theme',next)}catch(e){}
+});
+
+/* hero parcels */
+(function(){
+  var s=$('#parcels'),n=8,c=240/n,html='';
+  var taken={'1,1':1,'2,1':1,'1,2':1,'5,2':2,'6,2':2,'5,3':2,'3,5':1,'4,5':1,'6,6':2,'7,6':2,'0,4':2,'2,7':1};
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+    var k=x+','+y,v=taken[k];
+    var dl=((x+y)*0.05+(v?0.2:0)).toFixed(2);html+='<rect style="animation-delay:'+dl+'s" x="'+(x*c+2)+'" y="'+(y*c+2)+'" width="'+(c-4)+'" height="'+(c-4)+'" rx="3" '+(v===1?'fill="var(--cloud)"':v===2?'fill="var(--land)"':'fill="none" stroke="var(--line)" stroke-width="1.5"')+'/>';
+  }
+  s.innerHTML=html;
+})();
+
+/* TOC, progress, scrollspy */
+var toc=$('#toc'),menuBtn=$('#menuBtn');
+menuBtn.addEventListener('click',function(){var o=toc.classList.toggle('open');menuBtn.setAttribute('aria-expanded',o)});
+$$('#toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')})});
+var secs=$$('section[id]'),links={};
+$$('#toc a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+var prog=$('#progress'),totop=$('#totop'),tick=false;
+function onScroll(){
+  var h=document.documentElement.scrollHeight-window.innerHeight,y=window.scrollY||window.pageYOffset;
+  prog.style.transform='scaleX('+(h>0?Math.min(1,y/h):0)+')';
+  totop.classList.toggle('show',y>800);
+  var cur=null;
+  for(var i=0;i<secs.length;i++){if(secs[i].getBoundingClientRect().top<140)cur=secs[i].id}
+  Object.keys(links).forEach(function(k){links[k].classList.toggle('on',k===cur)});
+  tick=false;
+}
+window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});
+onScroll();
+totop.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
+
+/* Web generations tabs */
+$$('#webTabs button').forEach(function(b){b.addEventListener('click',function(){
+  $$('#webTabs button').forEach(function(x){x.setAttribute('aria-selected',x===b)});
+  ['w1','w2','w3'].forEach(function(id){$('#'+id).hidden=(id!==b.dataset.p)});
+})});
+
+/* models stack */
+var layers=['Приложения','Данные','Среда выполнения','ОС','Виртуализация','Серверы','Хранилище и сеть'];
+var own={onprem:[1,1,1,1,1,1,1],iaas:[1,1,1,1,0,0,0],paas:[1,1,0,0,0,0,0],saas:[0,0,0,0,0,0,0]};
+var notes={
+  onprem:'Всё на стороне организации: от оборудования до приложений. Облака здесь нет.',
+  iaas:'Потребитель управляет операционной системой, средой выполнения, данными и приложениями. Провайдер отвечает за серверы, виртуализацию, хранилища и сеть.',
+  paas:'Потребитель отвечает только за приложения и данные. Среду выполнения и всё ниже обслуживает провайдер.',
+  saas:'Потребитель лишь настраивает готовое приложение. Всё остальное на стороне провайдера.'};
+function drawStack(m){
+  $('#stack').innerHTML=layers.map(function(l,i){var y=own[m][i];return '<div class="layer '+(y?'you':'prov')+'"><span>'+l+'</span><small>'+(y?'вы':'провайдер')+'</small></div>'}).join('');
+  $('#modelNote').textContent=notes[m];
+  $$('#modelSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});
+}
+$$('#modelSeg button').forEach(function(b){b.addEventListener('click',function(){drawStack(b.dataset.m)})});
+drawStack('saas');
+
+/* bar chart */
+function bars(el,cfg){
+  var W=640,H=300,pl=62,pr=10,pt=30,pb=44,iw=W-pl-pr,ih=H-pt-pb,n=cfg.labels.length,ns=cfg.series.length;
+  var gw=iw/n,bw=Math.min(64,gw*.72/ns),svg='';
+  var steps=cfg.steps||4,step=cfg.max/steps;
+  for(var i=0;i<=steps;i++){var y=pt+ih-ih*i/steps;svg+='<line class="'+(i?'ax':'base')+'" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'"/><text class="tick" x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end">'+nf(step*i,step<10?1:0)+'</text>'}
+  cfg.labels.forEach(function(lb,gi){
+    var gx=pl+gi*gw+gw/2, x0=gx-(ns*bw+(ns-1)*6)/2;
+    cfg.series.forEach(function(s,si){
+      var v=s.values[gi],h=ih*v/cfg.max,x=x0+si*(bw+6),y=pt+ih-h;
+      var cls=ns===1?(gi===0?'c1':'c2'):(si===0?'c1':'c2');
+      svg+='<rect class="b '+cls+'" x="'+x+'" y="'+y+'" width="'+bw+'" height="'+h+'" rx="3"><title>'+lb+(s.name?' · '+s.name:'')+': '+nf(v,cfg.d||0)+'</title></rect>';
+      svg+='<text class="val" x="'+(x+bw/2)+'" y="'+(y-7)+'" text-anchor="middle">'+nf(v,cfg.d||0)+'</text>';
+    });
+    svg+='<text class="cat" x="'+gx+'" y="'+(H-pb+24)+'" text-anchor="middle">'+lb+'</text>';
+  });
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+cfg.aria+'">'+svg+'</svg>';
+}
+function legend(el,items){el.innerHTML=items.map(function(it,i){return '<span><i style="background:var('+(i?'--land':'--cloud')+')"></i>'+it+'</span>'}).join('')}
+
+/* Gartner */
+function drawG(m){
+  if(m==='seg'){
+    bars($('#gChart'),{labels:['SaaS','IaaS','PaaS'],series:[{name:'2024',values:[250.8,169.8,171.6]},{name:'2025, прогноз',values:[299.1,211.9,208.6]}],max:400,steps:4,d:1,aria:'Расходы по сегментам: SaaS 250,8 и 299,1; IaaS 169,8 и 211,9; PaaS 171,6 и 208,6 млрд долларов'});
+    legend($('#gLegend'),['2024','2025, прогноз']);
+  }else{
+    bars($('#gChart'),{labels:['2024','2025, прогноз'],series:[{values:[595.7,723.4]}],max:800,steps:4,d:1,aria:'Всего: 595,7 млрд долларов в 2024 и 723,4 млрд в 2025'});
+    $('#gLegend').innerHTML='<span>Рост 2025 к 2024: +21,5 % (оценка Gartner)</span>';
+  }
+  $$('#gSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.g===m)});
+}
+$$('#gSeg button').forEach(function(b){b.addEventListener('click',function(){drawG(b.dataset.g)})});
+drawG('seg');
+
+/* Russia */
+function drawR(m){
+  if(m==='dyn'){
+    bars($('#rChart'),{labels:['2024','2025'],series:[{values:[322.3,416.5]}],max:500,steps:5,d:1,aria:'Рынок облаков России по iKS-Consulting: 322,3 млрд рублей в 2024 и 416,5 млрд в 2025'});
+    $('#rNote').innerHTML='Рост +32,8 %. Источник: iKS-Consulting по данным ComNews<a class="cite" href="#src-9">[9]</a>.';
+  }else{
+    bars($('#rChart'),{labels:['iKS-Consulting','MWS Cloud'],series:[{values:[416.5,226.9]}],max:500,steps:5,d:1,aria:'Две оценки рынка 2025 года: iKS-Consulting 416,5 млрд рублей, MWS Cloud 226,9 млрд'});
+    $('#rNote').innerHTML='Две оценки одного года. iKS-Consulting включает ИИ-технологии; MWS Cloud считает уже. Cloud.ru называет рост около 25 %<a class="cite" href="#src-10">[10]</a>.';
+  }
+  $$('#rSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.r===m)});
+}
+$$('#rSeg button').forEach(function(b){b.addEventListener('click',function(){drawR(b.dataset.r)})});
+drawR('dyn');
+
+/* Land chart */
+var land={
+  dcl:{labels:['пик, февр. 2022','1 авг. 2022'],v:[37238,5163],max:40000,steps:4,d:0,what:'средняя цена участка в Decentraland, $',note:'Источник: Cointelegraph, данные WeMeta<a class="cite" href="#src-13">[13]</a>.'},
+  sbx:{labels:['янв. 2022','авг. 2022'],v:[35500,2800],max:40000,steps:4,d:0,what:'средняя цена участка в The Sandbox, $ (значения округлены)',note:'Источник: Cointelegraph, данные WeMeta<a class="cite" href="#src-13">[13]</a>.'},
+  vol:{labels:['янв. 2022','нояб. 2022'],v:[49.2,2.0],max:60,steps:3,d:1,what:'месячный объём торгов на метавселенных платформах, млн $',note:'Источник: The Block Research<a class="cite" href="#src-14">[14]</a>.'}
+};
+function drawL(k){
+  var d=land[k],pct=Math.round((1-d.v[1]/d.v[0])*100);
+  $('#lPct').textContent='−'+pct+' %';$('#lWhat').textContent=d.what;$('#lNote').innerHTML=d.note;
+  bars($('#lChart'),{labels:d.labels,series:[{values:d.v}],max:d.max,steps:d.steps,d:d.d,aria:d.what+': '+nf(d.v[0],d.d)+' и '+nf(d.v[1],d.d)});
+  $$('#lSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.l===k)});
+}
+$$('#lSeg button').forEach(function(b){b.addEventListener('click',function(){drawL(b.dataset.l)})});
+drawL('dcl');
+
+/* Flow */
+var nodes=[
+ {t:'Владелец (кошелёк с NFT)',l:0,d:'Хранит токен участка в криптокошельке. Подключает кошелёк к торговой площадке и распоряжается землёй: строит, сдаёт в аренду, продаёт.'},
+ {t:'Смарт-контракт LAND (блокчейн)',l:0,d:'Фиксирует право собственности и передачу прав без посредников. В нём лежат данные о праве, но не сами 3D-сцены.'},
+ {t:'Торговая площадка',l:1,d:'Здесь участки покупают и продают: например OpenSea или внутренняя площадка Decentraland. Цены выражены в токене платформы, в Decentraland это MANA.'},
+ {t:'3D-движок и SDK',l:0,d:'Инструменты, в которых владелец создаёт сцену на участке: здания, магазины, события. Минимальный участок Decentraland — 16×16 м.'},
+ {t:'Облачная инфраструктура',l:0,d:'Серверы миров, хранилища и CDN. Здесь живёт интерактивное содержимое, рендеринг и синхронизация пользователей. Без облака мир не масштабируется.'},
+ {t:'Пользователи (аватары, VR/браузер)',l:1,d:'Заходят на участок через браузер или VR-гарнитуру. Именно трафик посетителей определяет ценность земли.'}
+];
+var flow=$('#flow'),ft=$('#flowtxt');
+nodes.forEach(function(n,i){
+  var b=document.createElement('button');b.className='node'+(n.l?' l':'');b.textContent=n.t;b.setAttribute('aria-pressed',i===0);
+  b.addEventListener('click',function(){$$('.node',flow).forEach(function(x){x.setAttribute('aria-pressed',x===b)});ft.textContent=n.d});
+  flow.appendChild(b);
+});
+ft.textContent=nodes[0].d;
+
+/* Cases filter */
+$$('#rcSeg button').forEach(function(b){b.addEventListener('click',function(){
+  var f=b.dataset.f;
+  $$('#rcSeg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+  $$('#rcGrid .rc').forEach(function(c){c.hidden=!(f==='all'||c.dataset.k===f)});
+})});
+
+/* Impact picker */
+var picks={
+ tok:['Токенизация и блокчейн','Юридически значимая фиксация прав. Пилот Дубая показывает, что именно связь с реальными активами придаёт токенам устойчивую ценность.'],
+ cloud:['Облачные и граничные вычисления','Определяют качество и стоимость доступа к 3D-мирам: рендеринг, синхронизация, малые задержки. Вторая тема реферата напрямую поддерживает первую.'],
+ xr:['VR/AR/MR и 3D-визуализация','Повышают реалистичность и практическую пользу виртуальных пространств для просмотра и продажи объектов.'],
+ ai:['Искусственный интеллект','Ускоряет создание 3D-контента и позволяет оценивать объекты, снижая цену входа для авторов и покупателей.']
+};
+function pick(k){$('#pickH').textContent=picks[k][0];$('#pickP').textContent=picks[k][1];$$('#pickSeg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.k===k)})}
+$$('#pickSeg button').forEach(function(b){b.addEventListener('click',function(){pick(b.dataset.k)})});
+pick('tok');
+
+/* Quiz */
+var Q=[
+ {q:'Сколько ключевых характеристик облачных вычислений перечислено в ГОСТ ISO/IEC 17788-2016?',o:['4','5','6','7'],a:2,e:'Шесть: широкий сетевой доступ, измеримое обслуживание, мультиарендность, самообслуживание, быстрая эластичность и пул ресурсов.'},
+ {q:'В какой модели потребитель отвечает только за приложения и данные?',o:['IaaS','PaaS','SaaS','Локальная установка'],a:1,e:'В PaaS среду выполнения и всё ниже обслуживает провайдер, а в SaaS потребитель лишь настраивает готовое приложение.'},
+ {q:'Какой сегмент по прогнозу Gartner вырастет в 2025 г. быстрее всего?',o:['SaaS','PaaS','IaaS','DaaS'],a:2,e:'IaaS: +24,8 %. Причина — спрос на инфраструктуру для задач ИИ.'},
+ {q:'Как изменилась средняя цена участка в The Sandbox с января по август 2022 г.?',o:['упала примерно на 20 %','упала примерно на 50 %','упала примерно на 70 %','упала примерно на 92 %'],a:3,e:'С ≈35 500 до ≈2 800 $, то есть около −92 % (данные Cointelegraph).'},
+ {q:'Что именно токенизирует пилот Департамента земель Дубая?',o:['Права на реальную недвижимость','Только участки в метавселенной','Криптовалюту MANA','Аренду серверов'],a:0,e:'Токены фиксируют права на физические объекты и позволяют нескольким инвесторам совместно владеть одним из них.'}
+];
+var score=0,answered=0;
+function drawQuiz(){
+  score=0;answered=0;var box=$('#quizBox');box.innerHTML='';
+  Q.forEach(function(it,qi){
+    var d=document.createElement('div');d.className='q';
+    d.innerHTML='<p class="qt">'+(qi+1)+'. '+it.q+'</p>';
+    var ex=document.createElement('p');ex.className='exp';ex.setAttribute('aria-live','polite');
+    it.o.forEach(function(o,oi){
+      var b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.addEventListener('click',function(){
+        $$('.opt',d).forEach(function(x,xi){x.disabled=true;if(xi===it.a)x.classList.add('ok')});
+        if(oi===it.a){score++;ex.textContent='Верно. '+it.e}else{b.classList.add('no');ex.textContent='Не совсем. '+it.e}
+        answered++;if(answered===Q.length)finish();
+      });
+      d.appendChild(b);
+    });
+    d.appendChild(ex);box.appendChild(d);
+  });
+  var r=document.createElement('div');r.id='quizRes';box.appendChild(r);
+}
+function finish(){
+  var r=$('#quizRes');
+  r.innerHTML='<p class="score">Результат: '+score+' из '+Q.length+'</p>';
+  var b=document.createElement('button');b.className='btn';b.textContent='Пройти ещё раз';b.addEventListener('click',function(){drawQuiz();$('#quiz').scrollIntoView()});
+  r.appendChild(b);
+}
+drawQuiz();
+
+})();
+</script>
